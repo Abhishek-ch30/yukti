@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.vite/
+*.log
+data/
+.env*
+!.env.example
+.firebase/
+*.sqlite*
+
+yukti-react-source.zip

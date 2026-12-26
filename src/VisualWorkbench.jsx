@@ -1,0 +1,21 @@
+import React,{useState} from 'react';
+import {useCatalog} from './CatalogContext.js';
+import {makePlan} from './learning.js';
+import {GuidedSimulation} from './GuidedSimulation.jsx';
+import {LessonVisual} from './LessonVisual.jsx';
+import VisualLab from './VisualLab.jsx';
+import {Icon} from './WorkspaceWidgets.jsx';
+
+const category=t=>t.lesson?.visual==='model'||(!t.lesson&&t.visual)?'Mathematical model':['binary','scan','growth','recursion','schedule','join','race','transaction','balance','account','split','tcp','capacity','cache-hit','token-bucket','quorum','hash-count','window-sum','prefix-sum','lower-bound','bubble-trace','linked-reverse','stack-queue','monotonic-stack','tree-visit','heap-insert','graph-bfs','dijkstra-trace','union-trace','dp-stairs','backtrack-trace','paging-address','seat-race','route-prefix','network-rate','state-transition'].includes(t.lesson?.visual)?'Interactive simulation':'Guided walkthrough';
+
+export default function VisualWorkbench({state,openLesson,type,setType,initialMode}){
+ const {topics=[],subjects=[]}=useCatalog(),plan=makePlan(state),[mode,setMode]=useState(initialMode),[subject,setSubject]=useState('all'),[query,setQuery]=useState(''),[selected,setSelected]=useState('');
+ const allowed=new Set([...plan.topics,...plan.topicsOmitted].map(t=>t.id));
+ const models=topics.filter(t=>allowed.has(t.id)&&(t.lesson?.visual||t.visual)).sort((a,b)=>Number(Boolean(b.lesson))-Number(Boolean(a.lesson))||a.tier-b.tier);
+ const subjectList=subjects.filter(s=>models.some(t=>t.subject===s.id));
+ const options=models.filter(t=>(subject==='all'||t.subject===subject)&&t.title.toLowerCase().includes(query.trim().toLowerCase()));
+ const model=options.find(t=>t.id===selected)||options[0];
+ return <div className="learning-platform visual-workbench"><header className="learning-page-title"><div><p className="learning-kicker">{state.branch||plan.branch}</p><h1>Visual Lab</h1><p>{models.length} concept simulations and models for your curriculum</p></div><div className="roadmap-tabs" role="group" aria-label="Lab workspace"><button className={mode==='branch'?'selected':''} onClick={()=>setMode('branch')}>Concept lab</button><button className={mode==='code'?'selected':''} onClick={()=>setMode('code')}>Algorithm lab</button></div></header>
+ {mode==='code'?<div className="algorithm-workbench"><VisualLab type={type} setType={setType}/></div>:<div className="lab-layout"><aside className="lab-surface lab-library"><h2>Experiment library</h2><input aria-label="Search experiments" placeholder="Find a concept…" value={query} onChange={e=>setQuery(e.target.value)}/><select aria-label="Filter experiments by subject" value={subject} onChange={e=>{setSubject(e.target.value);setSelected('')}}><option value="all">All my subjects</option>{subjectList.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select><div className="lab-experiments">{options.map(t=><button key={t.id} className={model?.id===t.id?'selected':''} onClick={()=>setSelected(t.id)}><span className="experiment-symbol" aria-hidden="true"><Icon name={category(t)==='Mathematical model'?'analytics':'lab'} size={20}/></span><span><b>{t.title}</b><small>{category(t)}</small></span></button>)}{!options.length&&<p className="roadmap-empty">No matching experiments.</p>}</div></aside>{model?<section className="lab-surface lab-active"><div className="lab-stage-header"><div><span className="learning-kicker">{subjects.find(s=>s.id===model.subject)?.name} / {category(model)}</span><h2>{model.title}</h2><p>{model.lesson?.intro||model.explanation}</p></div><button className="learning-text-link" onClick={()=>openLesson('topic:'+model.id)}>Open lesson</button></div><div className="lab-stage">{model.lesson?<GuidedSimulation key={model.id} topic={model}/>:<LessonVisual key={model.id} model={model.visual} context={model.studyNotes?.insight||model.explanation}/>}</div><div className="lab-study-context"><div><h3>What to observe</h3><p>{model.lesson?.example.conclusion||model.studyNotes?.insight||model.example}</p></div><div><h3>Try it yourself</h3><p>{model.lesson?.practice.prompt||model.exercise}</p></div></div></section>:<section className="lab-surface lab-active"><h2>Explore the lab</h2><p>Choose a concept from the library, or try the algorithm workbench.</p></section>}</div>}
+ </div>;
+}
